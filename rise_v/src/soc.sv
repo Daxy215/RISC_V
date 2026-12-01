@@ -5,8 +5,13 @@ module soc #(
 )(
   input logic clk,
   input logic reset,
+
+  // TEST
   output logic [5:0] led,
+
+  // UART
   output logic uart_txp,
+  output logic uart_rxp,
 
   output logic [2:0] TMDSp,
   output logic [2:0] TMDSn,

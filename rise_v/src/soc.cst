@@ -8,6 +8,9 @@ IO_PORT "reset" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_LOC "uart_txp" 69;
 IO_PORT "uart_txp" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 
+IO_LOC "uart_rxp" 70;
+IO_PORT "uart_rxp" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+
 // Onboard LEDs
 IO_LOC "led[0]" 15;
 IO_LOC "led[1]" 16;

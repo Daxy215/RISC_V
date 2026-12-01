@@ -9,7 +9,120 @@ module GPU (
     output logic TMDSn_clock
 );
 
-    // Clock generation
+    typedef enum logic [2:0] {
+        DRAW_PIXEL     = 3'b000,
+        DRAW_LINE      = 3'b001,
+        FILL_RECTANGLE = 3'b010,
+        FILL_TRIANGLE  = 3'b011
+    } gpu_opcode_t;
+
+    // Command header.
+    typedef struct packed {
+        logic [4:0]  possible_dot_size; // Can possibly be the dot_size IF it's a draw_pixel
+        logic        alpha_blending;
+        logic        multicolor;
+        logic        textured;
+        logic [9:0]  y;
+        logic [10:0] x;
+        logic [2:0]  opcode;
+    } gpu_command_t;
+
+    // Pixel geometry (dot size 0-3 = 1x1, 2x2, 4x4, 8x8).
+    typedef struct packed {
+        logic [27:0] reserved;
+        logic [3:0]  dot_size;
+    } gpu_pixel_t;
+
+    // Line geometry.
+    typedef struct packed {
+        logic [6:0]  reserved;
+        logic [3:0]  thickness;
+        logic [9:0]  y2;
+        logic [10:0] x2;
+    } gpu_line_t;
+
+    // Rectangle geometry.
+    typedef struct packed {
+        logic [10:0] reserved;
+        logic [9:0]  height;
+        logic [10:0] width;
+    } gpu_rectangle_t;
+
+    // Triangle geometry (one word each for vertices 2 and 3).
+    typedef struct packed {
+        logic [10:0] reserved;
+        logic [9:0]  y;
+        logic [10:0] x;
+    } gpu_vertex_t;
+
+    // Vertex color (RGBA8888).
+    typedef struct packed {
+        logic [7:0] red;
+        logic [7:0] green;
+        logic [7:0] blue;
+        logic [7:0] alpha;
+    } gpu_color_t;
+
+    typedef logic [31:0] gpu_texture_address_t;
+
+    typedef struct packed {
+        logic [15:0] height;
+        logic [15:0] width;
+    } gpu_texture_size_t;
+
+    // Normalized unsigned texture coordinates (one word per vertex).
+    typedef struct packed {
+        logic [15:0] v;
+        logic [15:0] u;
+    } gpu_uv_t;
+
+    // Header, geometry, base color, extra colors, texture metadata, UVs.
+    // Alpha blending uses vertex alpha and adds no words.
+    function automatic logic [3:0] gpu_command_words(input gpu_command_t command);
+        logic [2:0] vertices;
+        logic [3:0] words;
+
+        begin
+            vertices = '0;
+            words = '0;
+
+            case (command.opcode)
+                DRAW_PIXEL: begin
+                    vertices = 3'd1;
+                    words = 4'd0;
+                end
+                DRAW_LINE: begin
+                    vertices = 3'd2;
+                    words = 4'd3;
+                end
+                FILL_RECTANGLE: begin
+                    vertices = 3'd2;
+                    words = 4'd3;
+                end
+                FILL_TRIANGLE: begin
+                    vertices = 3'd1;
+                    words = 4'd4;
+                end
+                default: begin
+                    vertices = '0;
+                    words = '0;
+                end
+            endcase
+
+            // Reserved opcodes have no defined command size.
+            if (vertices != 0) begin
+                if (command.multicolor)
+                    words = words + {1'b0, vertices} - 4'd1;
+
+                if (command.textured)
+                    words = words + 4'd2 + {1'b0, vertices};
+            end
+
+            gpu_command_words = words;
+        end
+    endfunction
+
+    // Clock generation.
     logic clk_TMDS;
     logic pixclk;
     logic pll_locked;
@@ -19,6 +132,7 @@ module GPU (
 
     Gowin_rPLL u_pll (
         .clkin  (clk),
+        .reset  (rst),
         .clkout (clk_TMDS),
         .lock   (pll_locked)
     );
@@ -63,6 +177,7 @@ module GPU (
         draw_area = (counter_x < 1280) && (counter_y < 720);
         hsync = (counter_x >= 1390) && (counter_x < 1430);
         vsync = (counter_y >= 725) && (counter_y < 730);
+        //vblank = !reset && (counter_y >= 720);
     end
 
     // Pixel generation
