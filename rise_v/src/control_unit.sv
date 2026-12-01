@@ -32,7 +32,7 @@ module control_unit(
 
   always_comb begin
     reg_write        = 1'b0;
-    reg_write_addr   = 4'b000;
+    reg_write_addr   = 5'b00000;
     reg_write_source = ALU;
 
     mem_read = 1'b0;
