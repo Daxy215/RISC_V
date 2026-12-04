@@ -109,6 +109,7 @@ module uart_tb;
   task automatic send_byte(
       input logic [7:0] value
   );
+
     @(negedge clk);
 
     tx_data = value;
