@@ -1,4 +1,6 @@
 module soc #(
+  parameter int CLK_FREQ = 27_000_000,
+  parameter int BAUD_RATE = 9600,
   parameter ROM_SIZE = 5,
   parameter ROM_FILE = "rom_image.mem",
   parameter RAM_SIZE = 1024
@@ -60,6 +62,43 @@ module soc #(
 
   assign system_reset = reset_sync[1];
 
+  logic       tx_start = 0;
+  logic [7:0] tx_data = 8'h00;
+  logic       tx_line;
+  logic       tx_busy;
+
+  uart_tx #(
+    .CLK_FREQ  (CLK_FREQ),
+    .BAUD_RATE (BAUD_RATE)
+  ) u_tx (
+    .clk   (clk),
+    .rst   (system_reset),
+    .start (tx_start),
+    .data  (tx_data),
+    .tx    (tx_line),
+    .busy  (tx_busy)
+  );
+
+  // TEST
+  logic [23:0] tx_timer = 0;
+
+  always_ff @(posedge system_clk) begin
+    if (system_reset) begin
+      tx_start <= 0;
+      tx_data <= 8'h55;
+      tx_timer <= 0;
+    end else begin
+      tx_start <= 0;
+      tx_timer <= tx_timer + 1;
+
+      if (tx_timer == 0 && !tx_busy) begin
+        tx_start <= 1;
+      end
+    end
+  end
+
+  assign uart_txp = tx_line;
+
   RV32I u_cpu (
     .clk              (system_clk),
     .reset            (system_reset),
@@ -106,7 +145,7 @@ module soc #(
     .write_enable(mem_write),
     .byte_enable (mem_byte_enable),
     .ready       (mem_ready),
-    .uart_txp    (uart_txp),
+    .uart_txp    (),
     .O_sdram_clk (O_sdram_clk),
     .O_sdram_cke (O_sdram_cke),
     .O_sdram_cs_n(O_sdram_cs_n),
