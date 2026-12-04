@@ -2,7 +2,8 @@
 
 set -euo pipefail
 
-SRC_DIR="src"
+SRC_DIR="rise_v/src"
+TB_DIR="testbenches"
 BUILD_DIR="build"
 
 mkdir -p "$BUILD_DIR"
@@ -29,7 +30,7 @@ done
 # Build and run an individual testbench
 run_test() {
     local name="$1"
-    local tb_file="$SRC_DIR/${name}_tb.sv"
+    local tb_file="$TB_DIR/${name}_tb.sv"
     local output="$BUILD_DIR/${name}_tb"
 
     if [[ ! -f "$tb_file" ]]; then
