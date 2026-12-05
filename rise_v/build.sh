@@ -57,6 +57,12 @@ cat > "$TCL_SCRIPT" <<EOF
 puts "Opening project..."
 open_project {$PROJECT}
 
+puts "Enabling SystemVerilog 2017..."
+set_option -verilog_std sysv2017
+
+puts "Setting top module to soc..."
+set_option -top_module soc
+
 puts "Running synthesis and place & route..."
 run all
 
@@ -68,6 +74,10 @@ echo
 echo "[1/3] SYNTHESIS + PLACE AND ROUTE"
 
 cd "$PROJECT_DIR"
+
+echo "Removing previous synthesis and PnR outputs..."
+rm -rf "$PROJECT_DIR/impl/gwsynthesis"
+rm -rf "$PROJECT_DIR/impl/pnr"
 
 export LD_LIBRARY_PATH="$IDE/../lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
