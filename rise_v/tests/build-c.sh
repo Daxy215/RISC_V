@@ -12,7 +12,9 @@ fi
 
 riscv32-unknown-elf-objcopy -O binary test.elf test.bin
 
-xxd -e -g4 -c4 test.bin | awk '{print $2}' > test.hex
+xxd -e -g4 -c4 test.bin | awk '{
+    printf "memory[%02d] = 32'\''h%s;\n", NR-1, $2
+}' > test.hex
 
 riscv32-unknown-elf-objdump -d test.elf | head -4
 
