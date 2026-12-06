@@ -108,10 +108,12 @@ module RAM #(
                 else $fatal(1, "RAM address out of range: 0x%0h", addr);
             assert (!(read_enable && write_enable))
                 else $fatal(1, "Simultaneous RAM read and write");
+
             request_addr <= 23'((addr >> ADDR_SHIFT) << ADDR_SHIFT);
             request_data <= write_data;
             request_byte_enable <= byte_enable;
             byte_index <= 0;
+
             if (read_enable)
               state <= READ;
             else

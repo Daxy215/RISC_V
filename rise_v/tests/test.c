@@ -1,10 +1,20 @@
-#define UART ((volatile unsigned char *)0xC00004)
+#define UART_STATUS (*(volatile unsigned int *)0x800004)
+#define UART_TX     (*(volatile unsigned int *)0x800000)
 
-void putc_(char c) { *UART = c; }
-void puts_(const char *s) { while (*s) putc_(*s++); }
+#define UART_BUSY (1 << 0)
+
+void wait() {
+    while (UART_STATUS & UART_BUSY);
+}
+
+void putc_(char c) { wait(); UART_TX = c; }
 
 int main(void) {
-    puts_("Hello world!!\n");
-
-    for (;;);
+    while (1) {
+        putc_('A');
+        putc_('B');
+        putc_('C');
+        putc_('D');
+        putc_('\n');
+    }
 }
