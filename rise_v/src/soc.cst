@@ -1,14 +1,17 @@
 IO_LOC "clk" 4;
 IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 
-IO_LOC "reset" 88;
+IO_LOC "reset" 88; // S1
 IO_PORT "reset" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 
+IO_LOC "s2" 87;
+IO_PORT "s2" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
 // UART
-IO_LOC "uart_txp" 69;
+IO_LOC "uart_txp" 73;
 IO_PORT "uart_txp" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 
-IO_LOC "uart_rxp" 70;
+IO_LOC "uart_rxp" 71;
 IO_PORT "uart_rxp" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 
 // Onboard LEDs
