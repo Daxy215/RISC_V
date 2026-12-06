@@ -1,6 +1,12 @@
-module RV32I(
+module RV32I
+#(
+  parameter bit STEPPING_MODE = 1'b0
+)
+
+(
   input logic clk,
   input logic reset,
+  input logic s2,
 
   output logic [31:0] instruction_addr,
   input  logic [31:0] instruction_data,
@@ -129,13 +135,63 @@ module RV32I(
         next_pc = pc_sum;
   end
 
+  // S2 button debounce
+  localparam int DEBOUNCE_MAX = 270_000; // 10ms at 27MHz
+  localparam int DEBOUNCE_WIDTH = $clog2(DEBOUNCE_MAX + 1);
+
+  logic s2_sync_0 = 1'b1;
+  logic s2_sync_1 = 1'b1;
+  logic s2_debounced = 1'b1;
+  logic s2_debounced_prev;
+  logic step_pulse;
+
+  logic [DEBOUNCE_WIDTH-1:0] debounce_count = '0;
+
+  always_ff @(posedge clk or posedge reset) begin
+    if (reset) begin
+      s2_sync_0      <= 1'b1;
+      s2_sync_1      <= 1'b1;
+      s2_debounced   <= 1'b1;
+      debounce_count <= '0;
+    end else begin
+      s2_sync_0 <= s2;
+      s2_sync_1 <= s2_sync_0;
+
+      if (s2_sync_1 == s2_debounced) begin
+        debounce_count <= '0;
+      end else if (debounce_count == DEBOUNCE_MAX - 1) begin
+        s2_debounced   <= s2_sync_1;
+        debounce_count <= '0;
+      end else begin
+        debounce_count <= debounce_count + 1'b1;
+      end
+    end
+  end
+
+  logic step_pending;
+  assign step_pulse = s2_debounced_prev && !s2_debounced;
+
+  always_ff @(posedge clk or posedge reset) begin
+    if (reset) begin
+      s2_debounced_prev <= 1'b1;
+      step_pending      <= 1'b0;
+    end else begin
+      s2_debounced_prev <= s2_debounced;
+
+      if (step_pulse)
+        step_pending <= 1'b1;
+      else if (step_pending && (!(mem_read_request || mem_write_request) || mem_ready))
+        step_pending <= 1'b0;
+    end
+  end
+
   always_ff @(posedge clk, posedge reset) begin
     if (reset) begin
       pc           <= 32'b0;
       gpr          <= '{default:0};
     end
 
-    else begin
+    else if(STEPPING_MODE == 1'b0) begin
       /*
        * Updates a CPU's register based on,
        * data provided from the control unit
@@ -146,6 +202,16 @@ module RV32I(
       end
 
       // Keep the instruction and its request stable until RAM completes it.
+      if (!(mem_read_request || mem_write_request) || mem_ready) begin
+        if (reg_write && reg_write_addr != 0 && mem_aligned)
+          gpr[reg_write_addr] <= reg_write_data;
+
+        pc <= next_pc;
+      end
+    end
+
+    // Single-step mode
+    else if (step_pending) begin
       if (!(mem_read_request || mem_write_request) || mem_ready) begin
         if (reg_write && reg_write_addr != 0 && mem_aligned)
           gpr[reg_write_addr] <= reg_write_data;
