@@ -3,7 +3,7 @@ module soc #(
   parameter int BAUD_RATE = 9600,
   parameter ROM_SIZE = 512,
   parameter ROM_FILE = "rom_image.mem",
-  parameter RAM_SIZE = 1024
+  parameter RAM_SIZE = 8192
 )(
   input logic clk,
   input logic reset,
@@ -35,7 +35,11 @@ module soc #(
 );
 
   logic [31:0] instruction_addr, instruction_data;
-  logic [31:0] mem_addr, mem_write_data, mem_read_data;
+  logic [31:0] mem_addr, ram_addr, mem_write_data, mem_read_data;
+
+  // Subtract ROM size
+  assign ram_addr = mem_addr - 32'h00001000;
+
   logic mem_read, mem_write;
   logic mem_ready;
   logic [3:0] mem_byte_enable;
@@ -72,7 +76,7 @@ module soc #(
   logic ram_ready;
   logic [31:0] ram_read_data;
 
-  logic [31:0] uart_read_data;
+  logic [31:0] rom_data_read, ram_read_data, uart_read_data;
 
   bus_decoder u_bus_decoder (
     .address     (mem_addr),
@@ -101,7 +105,12 @@ module soc #(
 
   logic uart_write_seen = 1'b0;
 
-  assign mem_read_data = ram_enable ? ram_read_data : uart_status_read ? uart_read_data : 32'b0;
+  assign mem_read_data =
+      rom_enable        ? rom_data_read :
+      ram_enable        ? ram_read_data :
+      uart_status_read  ? uart_read_data :
+      32'b0;
+
   assign mem_ready = ram_enable ? ram_ready : uart_enable ? (uart_tx_write ? !uart_pending : 1'b1) : 1'b1;
 
   logic [1:0] ack_sync = 2'b00;
@@ -180,8 +189,11 @@ module soc #(
     .ROM_SIZE(ROM_SIZE),
     .ROM_FILE(ROM_FILE)
   ) u_rom (
-    .addr  (instruction_addr),
-    .result(instruction_data)
+    .instruction_addr(instruction_addr),
+    .instruction_data(instruction_data),
+
+    .data_addr(mem_addr),
+    .data_data(rom_data_read)
   );
 
   RAM #(
