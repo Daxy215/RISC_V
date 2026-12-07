@@ -14,7 +14,6 @@ module RAM #(
   input logic write_enable,
   input logic [DATA_WIDTH/8-1:0] byte_enable,
   output logic ready,
-  output logic uart_txp,
 
   output wire O_sdram_clk,
   output wire O_sdram_cke,
@@ -63,7 +62,6 @@ module RAM #(
 
   // The caller holds its request until ready, then advances on that clock edge.
   assign ready = state == FINISH && !reset;
-  assign uart_txp = 1'b1;
 
   always_comb begin
     rd = 1'b0;
