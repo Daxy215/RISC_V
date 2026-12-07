@@ -100,7 +100,6 @@ static void gpu_write_uv(u16 u, u16 v) {
 #define UART_TX     (*(volatile unsigned int *)0x800000)
 #define UART_BUSY   (1 << 0)
 
-
 void wait_uart(void) {
     while (UART_STATUS & UART_BUSY);
 }
