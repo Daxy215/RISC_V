@@ -44,21 +44,21 @@ module soc #(
   logic mem_ready;
   logic [3:0] mem_byte_enable;
 
-  logic system_clk, clk_sdram, pll_locked;
+  logic clk_sdram, pll_locked;
   logic [1:0] reset_sync = 2'b11;
   logic system_reset;
   wire reset_request = reset || !pll_locked;
 
-  SDRAM_PLL u_sdram_pll (
+  /*SDRAM_PLL u_sdram_pll (
     .clkin  (clk),
     .reset  (reset),
     .clkout (system_clk),
     .clkoutp(clk_sdram),
     .lock   (pll_locked)
-  );
+  );*/
 
   // Assert immediately; release after two locked system clock edges.
-  always_ff @(posedge system_clk or posedge reset_request) begin
+  always_ff @(posedge clk or posedge reset_request) begin
     if (reset_request)
       reset_sync <= 2'b11;
     else
@@ -67,6 +67,7 @@ module soc #(
 
   assign system_reset = reset_sync[1];
 
+  logic rom_enable;
   logic ram_enable;
   logic uart_enable;
   logic gpu_enable;
@@ -74,12 +75,12 @@ module soc #(
   logic ram_read;
   logic ram_write;
   logic ram_ready;
-  logic [31:0] ram_read_data;
 
   logic [31:0] rom_data_read, ram_read_data, uart_read_data;
 
   bus_decoder u_bus_decoder (
     .address     (mem_addr),
+    .rom_enable  (rom_enable),
     .ram_enable  (ram_enable),
     .uart_enable (uart_enable),
     .gpu_enable  (gpu_enable)
@@ -122,14 +123,14 @@ module soc #(
 
   assign uart_read_data = {
     31'b0,
-    (tx_busy || uart_pending)
+    (tx_busy || uart_pending || tx_start)
   };
 
   uart_tx #(
-    .CLK_FREQ  (64_800_000),
+    .CLK_FREQ  (CLK_FREQ),
     .BAUD_RATE (BAUD_RATE)
   ) u_tx (
-    .clk   (system_clk),
+    .clk   (clk),
     .rst   (system_reset),
     .start (tx_start),
     .data  (uart_data),
@@ -137,7 +138,7 @@ module soc #(
     .busy  (tx_busy)
   );
 
-  always_ff @(posedge system_clk or posedge system_reset) begin
+  always_ff @(posedge clk or posedge system_reset) begin
     if (system_reset) begin
       uart_data    <= 8'h00;
       uart_pending <= 1'b0;
@@ -162,7 +163,7 @@ module soc #(
   assign uart_txp = tx_line;
 
   RV32I u_cpu (
-    .clk              (system_clk),
+    .clk              (clk),
     .reset            (system_reset),
     .s2               (s2),
     .instruction_addr (instruction_addr),
@@ -177,7 +178,7 @@ module soc #(
   );
 
   GPU u_GPU (
-    .clk        (system_clk),
+    .clk        (clk),
     .rst        (system_reset),
     .TMDSp      (TMDSp),
     .TMDSn      (TMDSn),
@@ -196,22 +197,26 @@ module soc #(
     .data_data(rom_data_read)
   );
 
+  // soc.sv
+  //assign system_clk = clk;  // 27 MHz
+  assign clk_sdram  = ~clk; // 180 phase via inverter
+  assign pll_locked = 1'b1; // force the reset-release logic to proceed
+
   RAM #(
     .RAM_SIZE  (RAM_SIZE),
     .DATA_WIDTH(32),
-    .FREQ      (27_000_000)
+    .FREQ      (CLK_FREQ)
   ) u_ram (
-    .clk         (system_clk),
+    .clk         (clk),
     .clk_sdram   (clk_sdram),
     .reset       (system_reset),
-    .addr        (mem_addr),
+    .addr        (ram_addr),
     .write_data  (mem_write_data),
     .read_data   (ram_read_data),
     .read_enable (ram_read),
     .write_enable(ram_write),
     .byte_enable (mem_byte_enable),
     .ready       (ram_ready),
-    .uart_txp    (),
     .O_sdram_clk (O_sdram_clk),
     .O_sdram_cke (O_sdram_cke),
     .O_sdram_cs_n(O_sdram_cs_n),
@@ -225,6 +230,6 @@ module soc #(
   );
   
   //assign led = ~instruction_addr[7:2];
-  assign led = ~uart_data[5:0];
+  //assign led = ~uart_data[5:0];
 
 endmodule: soc
