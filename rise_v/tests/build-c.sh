@@ -11,6 +11,7 @@ if riscv32-unknown-elf-objdump -dr test.elf | grep -q R_RISCV; then
 fi
 
 riscv32-unknown-elf-objcopy -O binary test.elf test.bin
+riscv32-unknown-elf-objdump -d test.elf
 
 xxd -e -g4 -c4 test.bin | awk '{
     printf "memory[%02d] = 32'\''h%s;\n", NR-1, $2
