@@ -3,7 +3,7 @@ module soc #(
   parameter int BAUD_RATE = 9600,
   parameter ROM_SIZE = 512,
   parameter ROM_FILE = "rom_image.mem",
-  parameter RAM_SIZE = 8192
+  parameter RAM_SIZE = 1048576 // 4MB
 )(
   input logic clk,
   input logic reset,
@@ -44,28 +44,7 @@ module soc #(
   logic mem_ready;
   logic [3:0] mem_byte_enable;
 
-  logic clk_sdram, pll_locked;
-  logic [1:0] reset_sync = 2'b11;
-  logic system_reset;
-  wire reset_request = reset || !pll_locked;
-
-  /*SDRAM_PLL u_sdram_pll (
-    .clkin  (clk),
-    .reset  (reset),
-    .clkout (system_clk),
-    .clkoutp(clk_sdram),
-    .lock   (pll_locked)
-  );*/
-
-  // Assert immediately; release after two locked system clock edges.
-  always_ff @(posedge clk or posedge reset_request) begin
-    if (reset_request)
-      reset_sync <= 2'b11;
-    else
-      reset_sync <= {reset_sync[0], 1'b0};
-  end
-
-  assign system_reset = reset_sync[1];
+  logic clk_sdram;
 
   logic rom_enable;
   logic ram_enable;
@@ -131,15 +110,15 @@ module soc #(
     .BAUD_RATE (BAUD_RATE)
   ) u_tx (
     .clk   (clk),
-    .rst   (system_reset),
+    .rst   (),
     .start (tx_start),
     .data  (uart_data),
     .tx    (tx_line),
     .busy  (tx_busy)
   );
 
-  always_ff @(posedge clk or posedge system_reset) begin
-    if (system_reset) begin
+  always_ff @(posedge clk or posedge reset) begin
+    if (reset) begin
       uart_data    <= 8'h00;
       uart_pending <= 1'b0;
       tx_start     <= 1'b0;
@@ -164,7 +143,7 @@ module soc #(
 
   RV32I u_cpu (
     .clk              (clk),
-    .reset            (system_reset),
+    .reset            (),
     .s2               (s2),
     .instruction_addr (instruction_addr),
     .instruction_data (instruction_data),
@@ -179,7 +158,7 @@ module soc #(
 
   GPU u_GPU (
     .clk        (clk),
-    .rst        (system_reset),
+    .rst        (),
     .TMDSp      (TMDSp),
     .TMDSn      (TMDSn),
     .TMDSp_clock(TMDSp_clock),
@@ -197,10 +176,7 @@ module soc #(
     .data_data(rom_data_read)
   );
 
-  // soc.sv
-  //assign system_clk = clk;  // 27 MHz
   assign clk_sdram  = ~clk; // 180 phase via inverter
-  assign pll_locked = 1'b1; // force the reset-release logic to proceed
 
   RAM #(
     .RAM_SIZE  (RAM_SIZE),
@@ -209,7 +185,7 @@ module soc #(
   ) u_ram (
     .clk         (clk),
     .clk_sdram   (clk_sdram),
-    .reset       (system_reset),
+    .reset       (),
     .addr        (ram_addr),
     .write_data  (mem_write_data),
     .read_data   (ram_read_data),
