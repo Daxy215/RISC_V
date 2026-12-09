@@ -11,7 +11,7 @@ IO_PORT "s2" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_LOC "uart_txp" 73;
 IO_PORT "uart_txp" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 
-IO_LOC "uart_rxp" 71;
+IO_LOC "uart_rxp" 74;
 IO_PORT "uart_rxp" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 
 // Onboard LEDs

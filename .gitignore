@@ -23,3 +23,5 @@ fpga_console
 *.o
 *.s
 *.bin
+rise_v/c/main.hex
+rise_v/c/main.hex
