@@ -1,7 +1,9 @@
 module uart_tx #(
   parameter int CLK_FREQ = 27_000_000,
   parameter int BAUD_RATE = 9600
-) (
+)
+
+(
   input logic clk,
   input logic rst,
   input logic start,
