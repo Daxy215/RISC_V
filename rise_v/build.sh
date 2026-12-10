@@ -114,7 +114,7 @@ cd "$PROG"
 if [[ "$MODE" == "sram" ]]; then
     echo "Programming FPGA SRAM (temporary configuration)..."
 
-    sudo env LD_LIBRARY_PATH="$PROG" \
+    LD_LIBRARY_PATH="$PROG" \
         "$PROGRAMMER" \
         --device "$DEVICE" \
         --run 2 \
@@ -127,7 +127,7 @@ else
     read -r -p "This will erase/program external flash. Continue? [y/N] " ANSWER
     [[ "$ANSWER" =~ ^[Yy]$ ]] || exit 0
 
-    sudo env LD_LIBRARY_PATH="$PROG" \
+    LD_LIBRARY_PATH="$PROG" \
         "$PROGRAMMER" \
         --device "$DEVICE" \
         --run 36 \
