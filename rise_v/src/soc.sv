@@ -96,9 +96,9 @@ module soc #(
   logic [1:0] ack_sync = 2'b00;
   logic [1:0] req_sync = 2'b00;
 
-  logic       tx_start = 0;
-  logic       tx_line;
-  logic       tx_busy;
+  logic tx_start = 0;
+  logic tx_line;
+  logic tx_busy;
 
   assign uart_read_data = {
     31'b0,
