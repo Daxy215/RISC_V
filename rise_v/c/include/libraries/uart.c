@@ -74,6 +74,7 @@ int printf(const char *format, ...) {
             case 'o': {
                 //Fetch Octal representation
                 i = va_arg(arg, u32);
+
                 puts_(convert(i, 8));
 
                 break;
@@ -90,7 +91,7 @@ int printf(const char *format, ...) {
 
             case 'x': {
                 // Fetch Hexadecimal representation
-                i = va_arg(arg,unsigned int);
+                i = va_arg(arg, unsigned int);
 
                 puts_(convert(i, 16));
 
